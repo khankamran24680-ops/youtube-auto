@@ -1,0 +1,53 @@
+name: Daily Auto YouTube Short
+
+on:
+  schedule:
+    - cron: "30 4 * * *" # Roz subah 10:00 AM IST
+  workflow_dispatch:
+
+jobs:
+  generate-and-upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Auto-unzip project
+        run: |
+          unzip -o youtube-auto-free.zip -d project
+          ls -la project/youtube-auto-free
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: Install Python dependencies
+        working-directory: project/youtube-auto-free
+        run: pip install -r requirements.txt
+
+      - name: Run YouTube Auto Pipeline
+        working-directory: project/youtube-auto-free
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: gemini-2.5-flash
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          VIDEO_NICHE: "Amazing Space, Science & AI Facts in Hindi"
+          VOICE_GENDER: "female"
+          UPLOAD_TO_YOUTUBE: "false"
+          PRIVACY_STATUS: "private"
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: python pipeline.py
+
+      - name: Save generated Short artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-short
+          path: |
+            project/youtube-auto-free/output_short.mp4
+            project/youtube-auto-free/output_metadata.json
